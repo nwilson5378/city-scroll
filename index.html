@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>City Scroll</title>
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#111723">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="City Scroll">
+<style>
+:root{--ink:#111723;--ink2:#18202F;--line:#2A3346;--paper:#F7F3EC;--soft:#B9C2D0;--or:#FF6A3D;--ok:#58C98B}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:#070A10;color:var(--paper);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+body{display:flex;align-items:center;justify-content:center}
+#app{width:100%;max-width:430px;height:100dvh;max-height:900px;background:var(--ink);display:flex;flex-direction:column;position:relative;overflow:hidden}
+@media(min-width:520px){#app{border-radius:32px;border:1px solid var(--line);box-shadow:0 30px 80px #000a;height:min(100dvh - 32px,900px)}}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+input,textarea,select{font:inherit;color:var(--paper);background:var(--ink2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;width:100%;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--or)}
+label{display:block;font-size:13px;color:var(--soft);margin:14px 0 6px}
+h1,h2,h3{font-family:"Space Grotesk",Inter,system-ui,sans-serif;margin:0}
+.main{flex:1;min-height:0;position:relative}
+.page{height:100%;overflow-y:auto;padding:20px 18px 28px}
+.btn{display:block;width:100%;padding:14px;border-radius:14px;background:var(--or);color:#16110c;font-weight:700;text-align:center;text-decoration:none}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--paper);font-weight:600}
+.btn.small{display:inline-block;width:auto;padding:8px 14px;border-radius:10px;font-size:14px}
+.btn:disabled{opacity:.45}
+.muted{color:var(--soft);font-size:14px;line-height:1.45}
+.row{display:flex;gap:10px;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:8px 13px;border-radius:999px;border:1px solid var(--line);background:var(--ink2);font-size:14px;white-space:nowrap}
+.chip.on{background:var(--or);border-color:var(--or);color:#16110c;font-weight:700}
+.nav{display:flex;border-top:1px solid var(--line);background:var(--ink);padding-bottom:env(safe-area-inset-bottom)}
+.nav button{flex:1;padding:10px 0 9px;font-size:11px;color:var(--soft);display:flex;flex-direction:column;align-items:center;gap:3px}
+.nav button.on{color:var(--or)}
+.nav svg,.rail svg{width:24px;height:24px}
+.logo{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;font-size:34px;letter-spacing:-.5px}
+.logo span{color:var(--or)}
+.seg{display:flex;background:var(--ink2);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px}
+.seg button{flex:1;padding:10px;border-radius:10px;font-weight:600;color:var(--soft)}
+.seg button.on{background:var(--paper);color:var(--ink)}
+.card-box{background:var(--ink2);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px}
+/* feed */
+.feed{height:100%;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none}
+.feed::-webkit-scrollbar{display:none}
+.vcard{height:100%;scroll-snap-align:start;scroll-snap-stop:always;position:relative;overflow:hidden;background:#000}
+.vcard video,.vcard .scene,.vcard .poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.shade{position:absolute;inset:0;background:linear-gradient(180deg,#0008 0,#0000 22%,#0000 48%,#000c 100%);pointer-events:none}
+.topbar{position:absolute;top:0;left:0;right:0;z-index:5;display:flex;gap:8px;padding:14px 14px 0;align-items:center}
+.pill{background:#111723cc;border:1px solid #ffffff22;backdrop-filter:blur(8px);border-radius:999px;padding:9px 14px;font-size:14px;font-weight:600;display:flex;gap:6px;align-items:center}
+.pill.dot::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--or)}
+.rail{position:absolute;right:10px;bottom:150px;display:flex;flex-direction:column;gap:16px;align-items:center;z-index:3}
+.rail button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:600;text-shadow:0 1px 3px #000}
+.rail .ic{width:46px;height:46px;border-radius:50%;background:#111723b3;display:flex;align-items:center;justify-content:center}
+.rail .on .ic{color:var(--or)}
+.info{position:absolute;left:14px;right:72px;bottom:16px;z-index:3;text-shadow:0 1px 4px #000a}
+.info h3{font-size:21px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tagrow{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.tag{font-size:12px;padding:4px 9px;border-radius:999px;background:#ffffff26;text-shadow:none}
+.tag.s{background:#111723cc;border:1px solid #ffffff33}
+.tag.ev{background:var(--paper);color:var(--ink);font-weight:700}
+.go{display:inline-flex;align-items:center;gap:8px;background:var(--or);color:#16110c;font-weight:800;padding:11px 22px;border-radius:999px;text-decoration:none;text-shadow:none;margin-top:4px}
+.overlay-text{position:absolute;left:8%;right:8%;text-align:center;font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;font-size:26px;line-height:1.15;text-shadow:0 2px 8px #000;z-index:2;pointer-events:none}
+.overlay-text.top{top:16%}.overlay-text.middle{top:44%}.overlay-text.bottom{bottom:34%}
+.sound{position:absolute;right:14px;top:62px;z-index:5;width:38px;height:38px;border-radius:50%;background:#111723b3;font-size:16px}
+/* sample scenes */
+.scene{display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+.sc-big{font-size:150px;animation:bob 3.2s ease-in-out infinite;filter:drop-shadow(0 18px 24px #0006)}
+.sc-line{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;font-size:28px;margin-top:10px;padding:0 30px;text-align:center;animation:rise 4s ease-in-out infinite}
+.sc-bit{position:absolute;bottom:-60px;font-size:40px;animation:floatup 6s linear infinite;opacity:.9}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-4deg) scale(1)}50%{transform:translateY(-18px) rotate(4deg) scale(1.06)}}
+@keyframes rise{0%,100%{opacity:.75;transform:translateY(4px)}50%{opacity:1;transform:translateY(-4px)}}
+@keyframes floatup{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(-110vh) rotate(260deg)}}
+/* sheets */
+.scrim{position:absolute;inset:0;background:#000a;z-index:20;display:flex;align-items:flex-end}
+.sheet{width:100%;max-height:88%;background:var(--ink);border-radius:22px 22px 0 0;border-top:1px solid var(--line);display:flex;flex-direction:column;animation:up .22s ease}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sheet-h{display:flex;justify-content:space-between;align-items:center;padding:16px 18px 8px}
+.sheet-b{padding:4px 18px 20px;overflow-y:auto}
+.x{width:34px;height:34px;border-radius:50%;background:var(--ink2);font-size:18px}
+.toast{position:absolute;left:50%;top:70px;transform:translateX(-50%);background:var(--paper);color:var(--ink);padding:10px 16px;border-radius:999px;font-weight:600;font-size:14px;z-index:50;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
+.cmt{padding:12px 0;border-bottom:1px solid var(--line)}
+.cmt b{font-size:14px}.cmt p{margin:4px 0 0;font-size:15px;line-height:1.4}
+.stars{color:#FFC857;letter-spacing:1px}
+.starpick button{font-size:26px;color:#4b556b}.starpick button.on{color:#FFC857}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.thumb{aspect-ratio:9/14;border-radius:14px;overflow:hidden;position:relative;background:var(--ink2);border:1px solid var(--line)}
+.thumb img,.thumb .scene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.thumb .sc-big{font-size:64px}.thumb .sc-line,.thumb .sc-bit{display:none}
+.thumb .cap{position:absolute;left:0;right:0;bottom:0;padding:22px 10px 8px;background:linear-gradient(#0000,#000c);font-size:13px;font-weight:600}
+.stat4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.stat4 div{background:var(--ink2);border:1px solid var(--line);border-radius:14px;padding:12px 6px;text-align:center}
+.stat4 b{display:block;font-family:"Space Grotesk",Inter,sans-serif;font-size:22px}.stat4 span{font-size:11px;color:var(--soft)}
+.prow{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.prow .thumb{width:64px;flex:none;aspect-ratio:9/14;border-radius:10px}
+.prow .thumb .sc-big{font-size:34px}
+.editor{position:relative;width:100%;aspect-ratio:9/14;max-height:46vh;margin:0 auto;border-radius:16px;overflow:hidden;background:#000}
+.editor video{width:100%;height:100%;object-fit:cover}
+input[type=range]{padding:0;accent-color:var(--or);background:none;border:0}
+.radar{display:block;margin:6px auto 0}
+.empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;gap:14px}
+.badge{font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:var(--or);color:#16110c}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+"use strict";
+/* ================= SETTINGS: paste your two Supabase values here =================
+   Leave them as they are and the app runs in sample mode, storing everything on this device. */
+const CFG=window.CITYSCROLL_CONFIG||{
+  url:"https://opapcbhighsidbyjkcad.supabase.co",   // looks like https://abcdefgh.supabase.co
+  key:"sb_publishable_i2zq7pKB22tCICgtFVIwWA_SSsqMRAE"    // the publishable key (starts with sb_publishable_). Never paste the secret key here.
+};
+/* ================================================================================= */
+const CONFIGURED=/^https?:\/\//.test(CFG.url);
+const CLOUD=CONFIGURED&&!!(window.supabase&&window.supabase.createClient);
+const sb=CLOUD?window.supabase.createClient(CFG.url,CFG.key):null;
+/* ============ City Scroll prototype ============
+   Everything is stored on this device (IndexedDB). No server.
+   Sample businesses are fictional placeholders until real ones are added. */
+const TAGS={food:["Vegan","Vegetarian","Carnivore","Gluten-free","Coffee","Breakfast","Pizza","Tacos","Brewery","Sweet treats","Food truck","Under $15"],
+            event:["Live music","Markets & swaps","Outdoors","Art","Trivia & games","Family","Sports","Free"]};
+const MODES={walk:{label:"Walk",icon:"🚶",mph:3,g:"walking"},bike:{label:"Bike",icon:"🚲",mph:10,g:"bicycling"},bus:{label:"Bus",icon:"🚌",mph:12,g:"transit"},drive:{label:"Drive",icon:"🚗",mph:25,g:"driving"}};
+const ROUTE=1.3; // straight-line to street-route factor
+const PLACES=[{name:"Downtown Bozeman",lat:45.6796,lng:-111.0386},{name:"MSU campus",lat:45.6674,lng:-111.0497},{name:"Cannery District",lat:45.6935,lng:-111.0300},{name:"West Bozeman (N 19th)",lat:45.6880,lng:-111.0640},{name:"Four Corners",lat:45.6690,lng:-111.1850},{name:"Bozeman airport (BZN)",lat:45.7775,lng:-111.1530},{name:"Belgrade",lat:45.7760,lng:-111.1770}];
+const FILTERS={none:"none",warm:"sepia(.35) saturate(1.4) contrast(1.05)",cool:"hue-rotate(-12deg) saturate(1.15) brightness(1.03)",bw:"grayscale(1) contrast(1.1)",vivid:"saturate(1.7) contrast(1.1)",fade:"contrast(.9) brightness(1.08) saturate(.8)"};
+const IC={more:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg>',heart:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-10-9.3C.3 8.300 2.200 4.500 6 4.500c2 0 3.300 1 4 2.100.700-1.100 2-2.100 4-2.100 3.800 0 5.700 3.800 4 7.200C19.500 16.400 12 21 12 21z"/></svg>',
+ chat:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg>',
+ save:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.500L5 21V4a1 1 0 0 1 1-1z"/></svg>',
+ share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 15V3M7 8l5-5 5 5"/></svg>',
+ home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>',
+ user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>',
+ plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+ chart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>'};
+
+/* ---------- tiny DOM helper (all user text goes in as text nodes) ---------- */
+function h(tag,a,...kids){const e=document.createElement(tag);a=a||{};
+  for(const k in a){const v=a[k];if(v==null||v===false)continue;
+    if(k==="class")e.className=v;else if(k==="html")e.innerHTML=v;else if(k==="style")Object.assign(e.style,v);
+    else if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else if(k in e&&k!=="list"){try{e[k]=v}catch(_){e.setAttribute(k,v)}}else e.setAttribute(k,v);}
+  for(const c of kids.flat(Infinity)){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(String(c)));}
+  return e;}
+function add(p,...kids){for(const c of kids.flat(Infinity)){if(c==null||c===false)continue;p.append(c.nodeType?c:document.createTextNode(String(c)));}return p;}
+const $=(s,el)=>(el||document).querySelector(s);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const newId=()=>(CLOUD&&window.crypto&&crypto.randomUUID)?crypto.randomUUID():uid();
+
+/* ---------- storage: IndexedDB with in-memory fallback ---------- */
+const store={db:null,mem:new Map(),
+  async init(){try{this.db=await new Promise((res,rej)=>{const r=indexedDB.open("cityscroll",1);
+      r.onupgradeneeded=()=>{r.result.createObjectStore("kv");r.result.createObjectStore("blobs");};
+      r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);setTimeout(()=>rej(new Error("timeout")),4000);});}catch(_){this.db=null;}},
+  tx(s,mode,fn){return new Promise((res,rej)=>{const t=this.db.transaction(s,mode);const rq=fn(t.objectStore(s));t.oncomplete=()=>res(rq&&rq.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error);});},
+  async get(s,k){if(!this.db)return this.mem.get(s+k);try{return await this.tx(s,"readonly",o=>o.get(k));}catch(_){return this.mem.get(s+k);}},
+  async put(s,k,v){this.mem.set(s+k,v);if(this.db){try{await this.tx(s,"readwrite",o=>o.put(v,k));}catch(e){console.warn("save failed",e);}}},
+  async del(s,k){this.mem.delete(s+k);if(this.db){try{await this.tx(s,"readwrite",o=>o.delete(k));}catch(_){}}}};
+let S=null,saveT=null;
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>CLOUD?store.put("kv","prefs",{prefs:S.prefs,guest:S.session.guest}):store.put("kv","state",S),150);}
+
+/* ---------- password hashing (prototype-grade, stays on device) ---------- */
+async function hashPw(pw,salt){const t=salt+"|"+pw;
+  if(window.crypto&&crypto.subtle){try{const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");}catch(_){}}
+  let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677);}return (a>>>0).toString(16)+(b>>>0).toString(16);}
+
+/* ---------- sample data (fictional) ---------- */
+function inDays(d,hr,min){const t=new Date();t.setDate(t.getDate()+d);t.setHours(hr,min||0,0,0);return t.toISOString();}
+async function seed(){
+  const salt="seed",hp=await hashPw("demo1234",salt);
+  S={v:1,users:[{id:"u_demo",role:"explorer",name:"Demo Explorer",email:"demo@cityscroll.app",salt,hash:hp},{id:"u_biz",role:"business",name:"Sample Owner",email:"biz@cityscroll.app",salt,hash:hp}],
+     biz:[],posts:[],likes:{},saves:{},comments:[],blocks:{},reports:[],session:{uid:null,guest:false},
+     prefs:{start:PLACES[0],mode:"walk",mins:15,type:"all",tags:[],when:"any",hideSamples:false,setupDone:false}};
+  const B=(id,name,cat,lat,lng,address,about,owner)=>S.biz.push({id,owner:owner||null,name,cat,lat,lng,address,about,hours:"",link:"",sample:true,created:Date.now()});
+  B("b1","Sourdough Ridge Pizza","food",45.6793,-111.0352,"Main St, downtown","Wood-fired pies and local taps.","u_biz");
+  B("b2","Gallatin Greens Kitchen","food",45.6801,-111.0410,"W Main St","Plant-based bowls and wraps.");
+  B("b3","Copper Kettle Coffee","food",45.6768,-111.0379,"S Willson Ave","Small-batch roaster and pastries.");
+  B("b4","Lone Pine Smokehouse","food",45.6932,-111.0296,"Cannery District","Brisket, ribs and sides.");
+  B("b5","Switchback Taco Truck","food",45.6682,-111.0530,"Near MSU campus","Street tacos, parked by campus.");
+  B("b6","The Fiddleback Stage","event",45.6806,-111.0331,"E Main St","Live music five nights a week.");
+  B("b7","Tin Cup Taproom","both",45.6889,-111.0655,"N 19th Ave","Craft beer, trivia, food trucks.");
+  B("b8","Hyalite Gear Exchange","event",45.6718,-111.0655,"Fairgrounds area","Seasonal gear swaps and sales.");
+  B("b9","Sunday Makers Market","event",45.6835,-111.0297,"Northeast neighborhood","Local makers, food and music.");
+  B("b10","Morning Lark Cafe","food",45.7758,-111.1768,"Belgrade","Breakfast all day.");
+  B("b11","Sweet Crust Creamery","food",45.6705,-111.1840,"Four Corners","Ice cream and hand pies.");
+  const P=(biz,type,tags,caption,sc,ev)=>S.posts.push({id:uid(),bizId:biz,type,tags,caption,sample:sc,eventAt:ev||null,edit:null,created:Date.now()-Math.floor(Math.random()*6e8),views:0,go:0});
+  P("b1","food",["Pizza","Vegetarian"],"Margherita out of the oven in 90 seconds.",{e:"🍕",bits:["🔥","🧀","🍅"],c1:"#6b1a0a",c2:"#ff8a3d",line:"Wood-fired every night"});
+  P("b2","food",["Vegan","Gluten-free","Under $15"],"Build-your-own harvest bowl, all plants.",{e:"🥗",bits:["🥑","🌱","🍋"],c1:"#0d3b22",c2:"#7ccf6a",line:"100% plant-based"});
+  P("b3","food",["Coffee","Breakfast","Sweet treats"],"Fresh roast this morning and warm cinnamon rolls.",{e:"☕",bits:["🥐","✨","🤎"],c1:"#2b1a12",c2:"#b9773f",line:"Roasted in house"});
+  P("b4","food",["Carnivore","Gluten-free"],"14-hour brisket until it sells out.",{e:"🍖",bits:["🔥","🌶️","🥩"],c1:"#3a0d0d",c2:"#d2532c",line:"Low and slow"});
+  P("b5","food",["Tacos","Food truck","Under $15"],"Three tacos for ten bucks between classes.",{e:"🌮",bits:["🌶️","🧅","🍋"],c1:"#5a2a00",c2:"#ffc13d",line:"Parked by campus today"});
+  P("b6","event",["Live music"],"Bluegrass night. Doors at 7, no cover before 8.",{e:"🎻",bits:["🎵","🎶","⭐"],c1:"#1a1240",c2:"#7a4df0",line:"Live on stage"},inDays(1,19));
+  P("b7","event",["Trivia & games","Free"],"Team trivia, winners drink free.",{e:"🧠",bits:["❓","🍺","🏆"],c1:"#0d2a45",c2:"#3aa0e0",line:"Trivia night"},inDays(2,18,30));
+  P("b7","food",["Brewery","Food truck"],"New hazy IPA on tap, taco truck out front.",{e:"🍺",bits:["🌾","🍋","✨"],c1:"#4a3200",c2:"#f0b030",line:"Fresh on tap"});
+  P("b8","event",["Markets & swaps","Outdoors","Sports"],"Ski swap. Bring gear Friday, shop Saturday.",{e:"🎿",bits:["❄️","⛷️","🏔️"],c1:"#0f2f55",c2:"#9bd3ff",line:"Ski swap weekend"},inDays(4,9));
+  P("b9","event",["Markets & swaps","Art","Family","Free"],"Forty local makers, live acoustic set at noon.",{e:"🧺",bits:["🎨","🕯️","🌻"],c1:"#4a1f3d",c2:"#f08ab0",line:"Makers market"},inDays(3,10));
+  P("b10","food",["Breakfast","Coffee","Vegetarian"],"Huckleberry pancakes, all day.",{e:"🥞",bits:["🫐","🧈","🍯"],c1:"#3d2408",c2:"#e8a84c",line:"Breakfast all day"});
+  P("b11","food",["Sweet treats","Family"],"Huckleberry swirl is back for the season.",{e:"🍦",bits:["🫐","🍒","✨"],c1:"#43204f",c2:"#f6a6d8",line:"Scooped fresh"});
+}
+
+/* ---------- cloud (Supabase): load everything into memory, write each change back ---------- */
+let lastLoad=0;
+async function cq(q,msg){const {error}=await q;if(error){console.warn(error);toast(msg||"Couldn't save. Check your connection.");return false;}return true;}
+const pubUrl=path=>sb.storage.from("videos").getPublicUrl(path).data.publicUrl;
+// Supabase returns at most 1,000 rows per request, so read each table in pages.
+async function fetchAll(t){let out=[],from=0;for(;;){const {data,error}=await sb.from(t).select("*").order("created_at").range(from,from+999);if(error)throw error;out=out.concat(data||[]);if(!data||data.length<1000)break;from+=1000;}return out;}
+async function cloudLoad(){
+  const {data:{session}}=await sb.auth.getSession();const u=session&&session.user;
+  const local=(await store.get("kv","prefs"))||{};
+  const [pr,bz,po,lk,cm,sv]=await Promise.all(["profiles","businesses","posts","likes","comments"].map(fetchAll).concat(u?fetchAll("saves"):Promise.resolve([]))),base=S||{};
+  S={v:1,cloud:true,users:pr.map(r=>({id:r.id,role:r.role,name:r.name,email:u&&u.id===r.id?u.email:""})),
+     biz:bz.map(r=>({id:r.id,owner:r.owner,name:r.name,cat:r.cat,about:r.about||"",address:r.address||"",hours:r.hours||"",link:r.link||"",lat:r.lat,lng:r.lng,sample:false,created:Date.parse(r.created_at)})),
+     posts:po.map(r=>({id:r.id,bizId:r.biz_id,type:r.type,tags:r.tags||[],caption:r.caption||"",sample:null,poster:/^data:image\//.test(r.poster||"")?r.poster:null,eventAt:r.event_at,edit:r.edit,created:Date.parse(r.created_at),views:r.views||0,go:r.go||0,videoPath:r.video_path,videoUrl:r.video_path?pubUrl(r.video_path):null})),
+     likes:{},saves:{},comments:cm.map(r=>({id:r.id,postId:r.post_id,userId:r.user_id,text:r.text,stars:r.stars||0,owner:!!r.owner,created:Date.parse(r.created_at)})),
+     session:{uid:u?u.id:null,guest:!u&&!!(base.session?base.session.guest:local.guest)},
+     prefs:base.prefs||local.prefs||{start:PLACES[0],mode:"walk",mins:15,type:"all",tags:[],when:"any",hideSamples:false,setupDone:false}};
+  lk.forEach(r=>{(S.likes[r.post_id]=S.likes[r.post_id]||{})[r.user_id]=Date.parse(r.created_at)||1;});
+  sv.forEach(r=>{(S.saves[r.user_id]=S.saves[r.user_id]||{})[r.post_id]=Date.parse(r.created_at)||1;});
+  S.blocks={};if(u){try{const {data}=await sb.from("blocks").select("blocked");(data||[]).forEach(r=>{(S.blocks[u.id]=S.blocks[u.id]||{})[r.blocked]=1;});}catch(_){}}
+  if(u&&!S.users.some(x=>x.id===u.id)){const m=u.user_metadata||{};S.users.push({id:u.id,role:m.role==="business"?"business":"explorer",name:m.name||"Explorer",email:u.email});}
+  lastLoad=Date.now();}
+
+/* ---------- geo ---------- */
+function miles(a,b){const R=3958.8,d=x=>x*Math.PI/180,dl=d(b.lat-a.lat),dn=d(b.lng-a.lng);
+  const q=Math.sin(dl/2)**2+Math.cos(d(a.lat))*Math.cos(d(b.lat))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(q));}
+const radiusMi=()=>MODES[S.prefs.mode].mph*S.prefs.mins/60/ROUTE;
+const travelMin=mi=>Math.max(1,Math.round(mi*ROUTE/MODES[S.prefs.mode].mph*60));
+const fmtMi=mi=>mi<0.1?"under 0.1 mi":(mi<10?mi.toFixed(1):Math.round(mi))+" mi";
+function fmtEvent(iso){const d=new Date(iso);return d.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"})+" · "+d.toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});}
+
+/* ---------- selectors ---------- */
+const me=()=>S.users.find(u=>u.id===S.session.uid)||null;
+const bizOf=id=>S.biz.find(b=>b.id===id);
+const myBiz=()=>S.biz.find(b=>b.owner===S.session.uid)||null;
+const likeCount=p=>Object.keys(S.likes[p.id]||{}).length;
+const liked=p=>!!(S.session.uid&&S.likes[p.id]&&S.likes[p.id][S.session.uid]);
+const saved=p=>!!(S.session.uid&&S.saves[S.session.uid]&&S.saves[S.session.uid][p.id]);
+const saveCount=p=>Object.values(S.saves).filter(m=>m[p.id]).length;
+const isBlocked=id=>!!(id&&S.session.uid&&S.blocks&&S.blocks[S.session.uid]&&S.blocks[S.session.uid][id]);
+const cmts=p=>S.comments.filter(c=>c.postId===p.id&&!isBlocked(c.userId));
+function rating(p){const r=cmts(p).filter(c=>c.stars);return r.length?{avg:r.reduce((s,c)=>s+c.stars,0)/r.length,n:r.length}:null;}
+function feedPosts(){const pr=S.prefs,r=radiusMi(),now=Date.now();
+  return S.posts.map(p=>({p,b:bizOf(p.bizId)})).filter(x=>x.b&&x.b.lat!=null)
+    .filter(x=>!(pr.hideSamples&&x.b.sample))
+    .filter(x=>!isBlocked(x.b.owner))
+    .filter(x=>!(x.p.eventAt&&new Date(x.p.eventAt).getTime()<now-6*3600e3))
+    .map(x=>({...x,d:miles(pr.start,x.b)})).filter(x=>x.d<=r)
+    .filter(x=>pr.type==="all"||x.p.type===pr.type)
+    .filter(x=>!pr.tags.length||pr.tags.some(t=>x.p.tags.includes(t)))
+    .filter(x=>{if(pr.when==="any"||x.p.type!=="event"||!x.p.eventAt)return true;const dt=(new Date(x.p.eventAt).getTime()-now)/864e5;
+      return pr.when==="today"?new Date(x.p.eventAt).toDateString()===new Date().toDateString():dt<=7;})
+    .sort((a,b)=>a.d-b.d||b.p.created-a.p.created);}
+
+/* ---------- UI plumbing ---------- */
+const app=$("#app");let R={view:"auth"},urls=new Map(),seen=new Set();
+function toast(msg){const old=$(".toast",app);if(old)old.remove();const t=h("div",{class:"toast"},msg);app.append(t);setTimeout(()=>t.remove(),2400);}
+function sheet(title,body,onclose){closeSheet();const sc=h("div",{class:"scrim",onclick:e=>{if(e.target===sc){closeSheet();onclose&&onclose();}}},
+  h("div",{class:"sheet"},h("div",{class:"sheet-h"},h("h3",{},title),h("button",{class:"x","aria-label":"Close",onclick:()=>{closeSheet();onclose&&onclose();}},"×")),h("div",{class:"sheet-b"},body)));
+  app.append(sc);return sc;}
+function closeSheet(){const s=$(".scrim",app);if(s)s.remove();}
+async function go(view,extra){R=Object.assign({view},extra||{});if(CLOUD&&Date.now()-lastLoad>20000){try{await cloudLoad();}catch(e){console.warn(e);}}render();}
+function needLogin(){if(S.session.uid)return false;toast("Sign in to like, comment and save");go("auth",{back:true});return true;}
+async function blobUrl(id){if(urls.has(id))return urls.get(id);const b=await store.get("blobs",id);if(!b)return null;const u=URL.createObjectURL(b);urls.set(id,u);return u;}
+function scene(s){return h("div",{class:"scene",style:{background:`linear-gradient(160deg,${s.c1},${s.c2})`}},
+  s.bits.map((b,i)=>h("span",{class:"sc-bit",style:{left:(14+i*30)+"%",animationDelay:(i*1.7)+"s"}},b)),h("div",{class:"sc-big"},s.e),h("div",{class:"sc-line"},s.line));}
+function thumb(p,cap){return h("div",{class:"thumb"},p.sample?scene(p.sample):(p.poster?h("img",{src:p.poster,alt:""}):null),cap?h("div",{class:"cap"},cap):null);}
+
+function render(){app.innerHTML="";closeSheet();
+  const u=me();
+  if(R.view==="auth"||(!u&&!S.session.guest)){app.append(viewAuth());return;}
+  const isBiz=u&&u.role==="business";
+  const main=h("div",{class:"main"});app.append(main);
+  const tabs=isBiz?[["bizHome","Dashboard",IC.chart],["bizNew","New video",IC.plus],["feed","Preview",IC.home],["bizProfile","Business",IC.user]]
+                  :[["feed","Explore",IC.home],["saved","Saved",IC.save],["profile","Profile",IC.user]];
+  if(isBiz&&!myBiz()&&R.view!=="bizProfile")R.view="bizProfile";
+  if(!isBiz&&R.view.startsWith("biz"))R.view="feed";
+  ({feed:viewFeed,saved:viewSaved,profile:viewProfile,bizHome:viewBizHome,bizNew:viewBizNew,bizProfile:viewBizProfile}[R.view]||viewFeed)(main);
+  app.append(h("div",{class:"nav"},tabs.map(([v,l,ic])=>h("button",{class:R.view===v?"on":"",onclick:()=>go(v)},h("span",{html:ic}),l))));
+}
+
+/* ---------- auth ---------- */
+function viewAuth(){let role=R.role||"explorer",mode=R.mode||"in";
+  const wrap=h("div",{class:"page"});
+  const draw=()=>{wrap.innerHTML="";
+    const name=h("input",{placeholder:role==="business"?"Your name":"First name",autocomplete:"name"}),email=h("input",{type:"email",placeholder:"you@email.com",autocomplete:"email"}),pw=h("input",{type:"password",placeholder:"Password (8+ characters)"});
+    const submit=async()=>{const em=email.value.trim().toLowerCase();
+      if(!/^\S+@\S+\.\S+$/.test(em))return toast("Enter a valid email");if(pw.value.length<8)return toast("Password needs 8+ characters");
+      if(CLOUD){
+        if(mode==="up"){if(!name.value.trim())return toast("Add your name");
+          const {data,error}=await sb.auth.signUp({email:em,password:pw.value,options:{data:{role,name:name.value.trim()}}});
+          if(error)return toast(error.message);if(!data.session){mode="in";draw();return toast("Check your email to confirm, then sign in");}}
+        else{const {error}=await sb.auth.signInWithPassword({email:em,password:pw.value});if(error)return toast("Email or password doesn't match");}
+        try{await cloudLoad();}catch(e){console.warn(e);return toast("Couldn't load data. Check your connection.");}
+        Object.assign(S.prefs,{type:"all",tags:[],when:"any"});save();
+        return go(me().role==="business"?(myBiz()?"bizHome":"bizProfile"):"feed");}
+      if(mode==="up"){if(!name.value.trim())return toast("Add your name");if(S.users.some(x=>x.email===em))return toast("That email already has an account");
+        const salt=uid(),nu={id:"u_"+uid(),role,name:name.value.trim(),email:em,salt,hash:await hashPw(pw.value,salt)};S.users.push(nu);S.session={uid:nu.id,guest:false};}
+      else{const x=S.users.find(x=>x.email===em&&x.role===role);if(!x||x.hash!==await hashPw(pw.value,x.salt))return toast("Email or password doesn't match a "+role+" account");S.session={uid:x.id,guest:false};}
+      Object.assign(S.prefs,{type:"all",tags:[],when:"any"});save();go(role==="business"?(myBiz()?"bizHome":"bizProfile"):"feed");};
+    const demo=(em)=>{email.value=em;pw.value="demo1234";mode="in";submit();};
+    add(wrap,h("div",{style:{textAlign:"center",padding:"26px 0 18px"}},h("div",{class:"logo"},"City",h("span",{}," Scroll")),h("p",{class:"muted"},"Set your radius. Explore.")),
+      h("div",{class:"seg"},h("button",{class:role==="explorer"?"on":"",onclick:()=>{role="explorer";draw();}},"I'm exploring"),h("button",{class:role==="business"?"on":"",onclick:()=>{role="business";draw();}},"I'm a business")),
+      h("p",{class:"muted",style:{margin:"14px 2px 0"}},role==="explorer"?"Free. See short videos from food and event spots you can actually reach.":"Post short videos to people nearby. Founding pilot is free for 60 days, then $49 a month."),
+      mode==="up"?[h("label",{},"Name"),name]:null,h("label",{},"Email"),email,h("label",{},"Password"),pw,
+      h("div",{style:{height:"16px"}}),h("button",{class:"btn",onclick:submit},mode==="up"?"Create "+role+" account":"Sign in"),
+      h("div",{style:{height:"10px"}}),h("button",{class:"btn ghost",onclick:()=>{mode=mode==="up"?"in":"up";draw();}},mode==="up"?"I already have an account":"Create a new account"),
+      role==="explorer"?[h("div",{style:{height:"10px"}}),h("button",{class:"btn ghost",onclick:()=>{S.session={uid:null,guest:true};save();go("feed");}},"Browse without an account")]:null,
+      CLOUD?null:h("div",{class:"card-box"},h("b",{},"Demo logins"),h("p",{class:"muted",style:{margin:"6px 0 10px"}},"One tap, for presenting. Password for both is demo1234."),
+        h("div",{class:"row"},h("button",{class:"btn small ghost",onclick:()=>{role="explorer";demo("demo@cityscroll.app");}},"Demo explorer"),h("button",{class:"btn small ghost",onclick:()=>{role="business";demo("biz@cityscroll.app");}},"Demo business"))),
+      h("p",{class:"muted",style:{marginTop:"14px",fontSize:"12px"}},CLOUD?"":"Prototype: accounts, videos and comments are stored on this device only."));};
+  draw();return wrap;}
+
+/* ---------- explorer: radius setup ---------- */
+function radar(){const r=radiusMi(),W=220,c=W/2,sc=(W/2-14)/(r*1.6),pr=S.prefs;
+  const pts=S.biz.filter(b=>b.lat!=null&&!(pr.hideSamples&&b.sample)).map(b=>{const d=miles(pr.start,b);const br=Math.atan2((b.lng-pr.start.lng)*Math.cos(pr.start.lat*Math.PI/180),b.lat-pr.start.lat);return {d,x:c+Math.sin(br)*d*sc,y:c-Math.cos(br)*d*sc};}).filter(p=>p.d<=r*1.6);
+  return `<svg class="radar" width="${W}" height="${W}" viewBox="0 0 ${W} ${W}" role="img" aria-label="Radius preview"><circle cx="${c}" cy="${c}" r="${W/2-4}" fill="#18202F" stroke="#2A3346"/><circle cx="${c}" cy="${c}" r="${r*sc}" fill="#FF6A3D22" stroke="#FF6A3D" stroke-width="2"/>${pts.map(p=>`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="5" fill="${p.d<=r?"#F7F3EC":"#5C6880"}"/>`).join("")}<circle cx="${c}" cy="${c}" r="6" fill="#FF6A3D"/></svg>`;}
+function openSetup(){const body=h("div");
+  const draw=()=>{body.innerHTML="";const pr=S.prefs;
+    add(body,h("label",{},"Starting from"),
+      h("div",{class:"chips"},h("button",{class:"chip"+(pr.start.gps?" on":""),onclick:useGps},"📍 My location"),PLACES.map(p=>h("button",{class:"chip"+(!pr.start.gps&&pr.start.name===p.name?" on":""),onclick:()=>{pr.start=p;save();draw();}},p.name))),
+      h("label",{},"Getting around by"),h("div",{class:"seg"},Object.entries(MODES).map(([k,m])=>h("button",{class:pr.mode===k?"on":"",onclick:()=>{pr.mode=k;save();draw();}},m.icon+" "+m.label))),
+      h("label",{},"How far will you go?"),h("input",{type:"range",min:5,max:45,step:5,value:pr.mins,oninput:e=>{pr.mins=+e.target.value;save();upd();}}));
+    const big=h("h2",{}),sub=h("p",{class:"muted",style:{margin:"2px 0"}}),rad=h("div");
+    const upd=()=>{const k=new Set(feedAll().map(x=>x.b.id)).size;big.textContent=pr.mins+" min "+MODES[pr.mode].label.toLowerCase();sub.textContent="about "+fmtMi(radiusMi())+" radius · "+k+" place"+(k===1?"":"s")+" in range";rad.innerHTML=radar();};upd();
+    add(body,h("div",{style:{textAlign:"center",marginTop:"6px"}},big,sub),rad,h("div",{style:{height:"12px"}}),h("button",{class:"btn",onclick:()=>{pr.setupDone=true;save();closeSheet();render();}},"Explore"));};
+  function useGps(){if(!navigator.geolocation)return toast("Location isn't available here. Pick a starting point.");toast("Finding you…");
+    navigator.geolocation.getCurrentPosition(p=>{S.prefs.start={name:"My location",lat:p.coords.latitude,lng:p.coords.longitude,gps:true};save();draw();},()=>toast("Couldn't get your location. Pick a starting point."),{timeout:8000,maximumAge:60000});}
+  draw();sheet("Set your radius",body,()=>{S.prefs.setupDone=true;save();render();});}
+function feedAll(){const keep={type:S.prefs.type,tags:S.prefs.tags,when:S.prefs.when};Object.assign(S.prefs,{type:"all",tags:[],when:"any"});const r=feedPosts();Object.assign(S.prefs,keep);return r;}
+function openFilters(){const body=h("div");
+  const draw=()=>{body.innerHTML="";const pr=S.prefs;const tg=pr.type==="all"?[...TAGS.food,...TAGS.event]:TAGS[pr.type];
+    add(body,h("label",{},"Show me"),h("div",{class:"seg"},[["all","Everything"],["food","Food"],["event","Events"]].map(([k,l])=>h("button",{class:pr.type===k?"on":"",onclick:()=>{pr.type=k;pr.tags=pr.tags.filter(t=>k==="all"||TAGS[k].includes(t));save();draw();}},l))),
+      h("label",{},"Only these (pick any)"),h("div",{class:"chips"},tg.map(t=>h("button",{class:"chip"+(pr.tags.includes(t)?" on":""),onclick:()=>{pr.tags=pr.tags.includes(t)?pr.tags.filter(x=>x!==t):[...pr.tags,t];save();draw();}},t))),
+      pr.type!=="food"?[h("label",{},"Events happening"),h("div",{class:"seg"},[["any","Any time"],["today","Today"],["week","This week"]].map(([k,l])=>h("button",{class:pr.when===k?"on":"",onclick:()=>{pr.when=k;save();draw();}},l)))]:null,
+      h("div",{style:{height:"16px"}}),h("div",{class:"row"},h("button",{class:"btn ghost",onclick:()=>{pr.type="all";pr.tags=[];pr.when="any";save();draw();}},"Clear"),h("button",{class:"btn",onclick:()=>{closeSheet();render();}},"Show "+feedPosts().length+" video"+(feedPosts().length===1?"":"s"))));};
+  draw();sheet("Filter",body,()=>render());}
+
+/* ---------- explorer: feed ---------- */
+function viewFeed(main){const pr=S.prefs,list=feedPosts(),nf=(pr.type!=="all")+pr.tags.length+(pr.when!=="any");
+  add(main,h("div",{class:"topbar"},h("button",{class:"pill",onclick:openSetup},MODES[pr.mode].icon+" "+pr.mins+" min · "+fmtMi(radiusMi())),h("div",{style:{flex:1}}),h("button",{class:"pill"+(nf?" dot":""),onclick:openFilters},"Filter"+(nf?" ("+nf+")":""))));
+  if(!list.length){add(main,h("div",{class:"empty"},h("div",{style:{fontSize:"54px"}},"🧭"),h("h2",{},"Nothing in range yet"),h("p",{class:"muted"},"No videos within "+fmtMi(radiusMi())+" of "+pr.start.name+(nf?" with these filters.":".")+" Widen your radius or change where you're starting from."),
+      h("button",{class:"btn",style:{maxWidth:"240px"},onclick:openSetup},"Change radius"),nf?h("button",{class:"btn ghost",style:{maxWidth:"240px"},onclick:()=>{pr.type="all";pr.tags=[];pr.when="any";save();render();}},"Clear filters"):null));
+    if(!pr.setupDone)openSetup();return;}
+  const feed=h("div",{class:"feed"});add(main,feed);
+  const io=new IntersectionObserver(es=>es.forEach(e=>e.target._vis&&e.target._vis(e.isIntersecting&&e.intersectionRatio>0.6)),{root:feed,threshold:[0,0.6,1]});
+  list.forEach(x=>{const c=vcard(x);feed.append(c);io.observe(c);});
+  if(R.focus){const el=feed.querySelector('[data-id="'+R.focus+'"]');if(el)el.scrollIntoView();R.focus=null;}
+  if(!pr.setupDone)openSetup();}
+function vcard({p,b,d}){const card=h("div",{class:"vcard","data-id":p.id});let vid=null,timer=null,soundOn=false;
+  const media=h("div",{style:{position:"absolute",inset:"0"}});
+  if(p.sample)media.append(scene(p.sample));else if(p.poster)media.append(h("img",{class:"poster",src:p.poster,alt:""}));
+  const ed=p.edit||{};
+  const sound=(!p.sample&&!ed.muted)?h("button",{class:"sound","aria-label":"Sound",onclick:e=>{e.stopPropagation();soundOn=!soundOn;if(vid)vid.muted=!soundOn;sound.textContent=soundOn?"🔊":"🔇";}},"🔇"):null;
+  card._vis=async on=>{clearTimeout(timer);
+    if(on){timer=setTimeout(()=>{if(!seen.has(p.id)){seen.add(p.id);p.views=(p.views||0)+1;if(CLOUD)sb.rpc("bump",{p_post:p.id,p_field:"views"}).then(()=>{});save();}},1500);
+      if(!p.sample&&!vid){const u=p.videoUrl||await blobUrl(p.id);if(!u)return;vid=h("video",{src:u,muted:!soundOn,loop:true,playsInline:true,preload:"auto",style:{filter:FILTERS[ed.filter||"none"]}});
+        vid.addEventListener("loadedmetadata",()=>{if(ed.start)vid.currentTime=ed.start;});
+        vid.addEventListener("timeupdate",()=>{if(ed.end&&vid.currentTime>=ed.end)vid.currentTime=ed.start||0;});media.append(vid);}
+      if(vid)vid.play().catch(()=>{});}
+    else if(vid){vid.pause();}};
+  media.addEventListener("click",()=>{if(vid){vid.paused?vid.play().catch(()=>{}):vid.pause();}});
+  const likeB=h("button",{class:liked(p)?"on":"",onclick:()=>{if(needLogin())return;const m=S.likes[p.id]=S.likes[p.id]||{};const on=!m[S.session.uid];if(on)m[S.session.uid]=Date.now();else delete m[S.session.uid];if(CLOUD)cq(on?sb.from("likes").insert({post_id:p.id,user_id:S.session.uid}):sb.from("likes").delete().match({post_id:p.id,user_id:S.session.uid}));save();likeB.className=liked(p)?"on":"";likeB.lastChild.textContent=likeCount(p);}},h("span",{class:"ic",html:IC.heart}),h("span",{},likeCount(p)));
+  const cmtB=h("button",{onclick:()=>openComments(p,()=>{cmtB.lastChild.textContent=cmts(p).length;drawRating();})},h("span",{class:"ic",html:IC.chat}),h("span",{},cmts(p).length));
+  const saveB=h("button",{class:saved(p)?"on":"",onclick:()=>{if(needLogin())return;const m=S.saves[S.session.uid]=S.saves[S.session.uid]||{};const on=!m[p.id];if(on){m[p.id]=Date.now();toast("Saved");}else{delete m[p.id];toast("Removed from Saved");}if(CLOUD)cq(on?sb.from("saves").insert({post_id:p.id,user_id:S.session.uid}):sb.from("saves").delete().match({post_id:p.id,user_id:S.session.uid}));save();saveB.className=saved(p)?"on":"";}},h("span",{class:"ic",html:IC.save}),h("span",{},"Save"));
+  const shareB=h("button",{onclick:()=>sharePost(p,b)},h("span",{class:"ic",html:IC.share}),h("span",{},"Share"));
+  const moreB=h("button",{"aria-label":"More options",onclick:()=>openMore(p,b)},h("span",{class:"ic",html:IC.more}),h("span",{},"More"));
+  const rate=h("span",{class:"stars",style:{fontSize:"14px"}});const drawRating=()=>{const r=rating(p);rate.textContent=r?"★ "+r.avg.toFixed(1)+" ("+r.n+")":"";};drawRating();
+  const mapUrl="https://www.google.com/maps/dir/?api=1&origin="+S.prefs.start.lat+","+S.prefs.start.lng+"&destination="+b.lat+","+b.lng+"&travelmode="+MODES[S.prefs.mode].g;
+  add(card,media,h("div",{class:"shade"}),ed.text?h("div",{class:"overlay-text "+(ed.pos||"bottom")},ed.text):null,sound,
+    h("div",{class:"rail"},likeB,cmtB,saveB,shareB,moreB),
+    h("div",{class:"info"},h("h3",{},b.name,b.sample?h("span",{class:"tag s"},"Sample"):null,rate),
+      h("div",{style:{fontSize:"15px",lineHeight:"1.35",margin:"6px 0"}},p.caption),
+      h("div",{class:"tagrow"},p.eventAt?h("span",{class:"tag ev"},"📅 "+fmtEvent(p.eventAt)):null,h("span",{class:"tag"},"📍 "+fmtMi(d)+" · "+travelMin(d)+" min "+MODES[S.prefs.mode].label.toLowerCase()),p.tags.slice(0,3).map(t=>h("span",{class:"tag"},t))),
+      h("a",{class:"go",href:mapUrl,target:"_blank",rel:"noopener",onclick:()=>{p.go=(p.go||0)+1;if(CLOUD)sb.rpc("bump",{p_post:p.id,p_field:"go"}).then(()=>{});save();}},"Go →")));
+  return card;}
+async function sharePost(p,b){const text=b.name+" on City Scroll: "+p.caption+(b.address?" ("+b.address+")":""),url="https://www.google.com/maps/search/?api=1&query="+b.lat+","+b.lng;
+  try{if(navigator.share){await navigator.share({title:b.name,text,url});return;}}catch(e){if(e&&e.name==="AbortError")return;}
+  try{await navigator.clipboard.writeText(text+" "+url);toast("Copied. Paste it to a friend.");}catch(_){sheet("Share",h("div",{},h("p",{class:"muted"},"Copy this and send it to a friend:"),h("textarea",{rows:4,readOnly:true,value:text+" "+url})));}}
+
+
+/* ---------- safety: report, block, delete account ---------- */
+const REASONS=[["spam","Spam or a scam"],["offensive","Offensive or inappropriate"],["not_local","Not a real local business"],["other","Something else"]];
+function openMore(p,b){const u=me(),mine=u&&b.owner===u.id;
+  sheet(b.name,h("div",{},mine?h("p",{class:"muted"},"This is your video. Manage it from your business dashboard."):
+    h("div",{},h("button",{class:"btn ghost",onclick:()=>openReport({post:p.id},"this video")},"Report this video"),h("div",{style:{height:"10px"}}),
+      b.owner?h("button",{class:"btn ghost",onclick:()=>confirmBlock(b.owner,b.name)},"Block "+b.name):null)));}
+function openReport(target,label){if(needLogin())return;let reason=null;const body=h("div");
+  const note=h("textarea",{rows:3,maxLength:280,placeholder:"Anything else we should know? (optional)"});
+  const opts=h("div",{class:"chips"},REASONS.map(([k,l])=>h("button",{class:"chip",onclick:e=>{reason=k;[...opts.children].forEach(c=>c.classList.remove("on"));e.target.classList.add("on");}},l)));
+  const send=h("button",{class:"btn",onclick:async()=>{if(!reason)return toast("Pick a reason");send.disabled=true;
+    const row={reporter:S.session.uid,post_id:target.post||null,comment_id:target.comment||null,reason,note:note.value.trim()};
+    if(CLOUD){if(!await cq(sb.from("reports").insert(row),"Couldn't send the report. Try again.")){send.disabled=false;return;}}
+    else{(S.reports=S.reports||[]).push(Object.assign({id:newId(),created:Date.now()},row));save();}
+    closeSheet();toast("Thanks. The City Scroll team will review it.");}},"Send report");
+  add(body,h("p",{class:"muted"},"Why are you reporting "+label+"?"),opts,h("div",{style:{height:"10px"}}),note,h("div",{style:{height:"12px"}}),send);
+  sheet("Report",body);}
+function confirmBlock(id,name){if(needLogin())return;if(id===S.session.uid)return;
+  sheet("Block "+name+"?",h("div",{},h("p",{class:"muted"},"You won't see their videos or comments anymore. You can unblock them from your profile."),
+    h("button",{class:"btn",onclick:async()=>{const m=S.blocks=S.blocks||{};(m[S.session.uid]=m[S.session.uid]||{})[id]=1;
+      if(CLOUD&&!await cq(sb.from("blocks").insert({blocker:S.session.uid,blocked:id}),"Couldn't block. Try again.")){delete m[S.session.uid][id];return;}
+      save();closeSheet();render();toast("Blocked");}},"Block"),h("div",{style:{height:"10px"}}),h("button",{class:"btn ghost",onclick:closeSheet},"Cancel")));}
+function blockedBox(){const u=me();if(!u)return null;const ids=Object.keys((S.blocks||{})[u.id]||{});if(!ids.length)return null;
+  const nameOf=id=>{const b=S.biz.find(x=>x.owner===id);if(b)return b.name;const x=S.users.find(x=>x.id===id);return x?x.name:"Deleted account";};
+  return h("div",{class:"card-box"},h("b",{},"Blocked accounts"),ids.map(id=>h("div",{class:"row",style:{justifyContent:"space-between",marginTop:"8px"}},h("span",{},nameOf(id)),
+    h("button",{class:"btn small ghost",onclick:async()=>{if(CLOUD&&!await cq(sb.from("blocks").delete().match({blocker:u.id,blocked:id}),"Couldn't unblock. Try again."))return;delete S.blocks[u.id][id];save();render();toast("Unblocked");}},"Unblock"))));}
+function confirmDelete(){const u=me();if(!u)return;const b=myBiz();
+  sheet("Delete your account?",h("div",{},h("p",{class:"muted"},"This permanently deletes your account"+(b?", your business profile and all of your videos":"")+", plus your reviews, likes and saves. This can't be undone."),
+    h("button",{class:"btn",style:{background:"#b42318",color:"#fff"},onclick:async e=>{e.target.disabled=true;e.target.textContent="Deleting…";
+      if(CLOUD){try{const {data}=await sb.storage.from("videos").list(u.id,{limit:1000});const paths=(data||[]).map(o=>u.id+"/"+o.name);if(paths.length)await sb.storage.from("videos").remove(paths);}catch(_){}
+        const {error}=await sb.rpc("delete_my_account");if(error){console.warn(error);e.target.disabled=false;e.target.textContent="Delete my account";return toast("Couldn't delete your account. Try again.");}
+        try{await sb.auth.signOut();}catch(_){}S.session={uid:null,guest:false};try{await cloudLoad();}catch(_){} }
+      else{const bizIds=S.biz.filter(x=>x.owner===u.id).map(x=>x.id),gone=S.posts.filter(p=>bizIds.includes(p.bizId)).map(p=>p.id);
+        for(const id of gone)await store.del("blobs",id);
+        S.posts=S.posts.filter(p=>!gone.includes(p.id));S.biz=S.biz.filter(x=>x.owner!==u.id);
+        S.comments=S.comments.filter(c=>c.userId!==u.id&&!gone.includes(c.postId));
+        Object.keys(S.likes).forEach(k=>{if(gone.includes(k))delete S.likes[k];else delete S.likes[k][u.id];});
+        delete S.saves[u.id];Object.values(S.saves).forEach(m=>gone.forEach(id=>delete m[id]));
+        if(S.blocks){delete S.blocks[u.id];Object.values(S.blocks).forEach(m=>delete m[u.id]);}
+        S.users=S.users.filter(x=>x.id!==u.id);S.session={uid:null,guest:false};save();}
+      closeSheet();go("auth");toast("Your account was deleted");}},"Delete my account"),
+    h("div",{style:{height:"10px"}}),h("button",{class:"btn ghost",onclick:closeSheet},"Keep my account")));}
+
+/* ---------- comments (reviews) ---------- */
+function openComments(p,onchange){const b=bizOf(p.bizId),body=h("div");let stars=0;
+  const draw=()=>{body.innerHTML="";const list=cmts(p).sort((a,c)=>c.created-a.created),u=me(),owner=u&&b.owner===u.id;
+    if(!list.length)add(body,h("p",{class:"muted"},"No reviews yet. Been here? Say how it was."));
+    list.forEach(c=>{const au=S.users.find(x=>x.id===c.userId);add(body,h("div",{class:"cmt"},h("div",{class:"row",style:{justifyContent:"space-between"}},h("span",{},h("b",{},au?au.name:"Explorer")," ",c.owner?h("span",{class:"badge"},"Owner"):null," ",c.stars?h("span",{class:"stars"},"★".repeat(c.stars)):null),
+        (u&&c.userId===u.id)?h("button",{class:"muted",style:{fontSize:"12px"},onclick:()=>{S.comments=S.comments.filter(x=>x.id!==c.id);if(CLOUD)cq(sb.from("comments").delete().match({id:c.id}));save();draw();onchange&&onchange();}},"Delete"):
+          h("span",{},h("button",{class:"muted",style:{fontSize:"12px"},onclick:()=>openReport({comment:c.id},"this comment")},"Report"),u?h("button",{class:"muted",style:{fontSize:"12px",marginLeft:"10px"},onclick:()=>confirmBlock(c.userId,au?au.name:"this user")},"Block"):null)),h("p",{},c.text)));});
+    const txt=h("input",{placeholder:owner?"Reply as the owner…":"Add a review or comment…",maxLength:280});
+    const pick=h("div",{class:"starpick row",style:{gap:"2px"}},[1,2,3,4,5].map(n=>h("button",{class:n<=stars?"on":"","aria-label":n+" stars",onclick:()=>{stars=stars===n?0:n;[...pick.children].forEach((x,i)=>x.className=i<stars?"on":"");}},"★")));
+    const send=()=>{if(needLogin())return;const t=txt.value.trim();if(!t)return toast("Write something first");const nc={id:newId(),postId:p.id,userId:S.session.uid,text:t,stars:owner?0:stars,owner:!!owner,created:Date.now()};S.comments.push(nc);if(CLOUD)cq(sb.from("comments").insert({id:nc.id,post_id:p.id,user_id:nc.userId,text:t,stars:nc.stars||null,owner:nc.owner}));stars=0;save();draw();onchange&&onchange();};
+    txt.addEventListener("keydown",e=>{if(e.key==="Enter")send();});
+    add(body,h("div",{style:{marginTop:"14px"}},owner?null:h("div",{class:"row",style:{justifyContent:"space-between",marginBottom:"8px"}},h("span",{class:"muted"},"Your rating (optional)"),pick),h("div",{class:"row"},txt,h("button",{class:"btn small",onclick:send},"Post"))));};
+  draw();sheet("Reviews · "+b.name,body);}
+
+/* ---------- explorer: saved + profile ---------- */
+function viewSaved(main){const pg=h("div",{class:"page"});add(main,pg);add(pg,h("h2",{},"Saved"));
+  if(!S.session.uid){add(pg,h("p",{class:"muted"},"Sign in to keep a list of places you want to try."),h("button",{class:"btn",onclick:()=>go("auth",{back:true})},"Sign in"));return;}
+  const m=S.saves[S.session.uid]||{},list=S.posts.filter(p=>m[p.id]).sort((a,b)=>m[b.id]-m[a.id]);
+  if(!list.length){add(pg,h("p",{class:"muted"},"Tap Save on any video and it shows up here."));return;}
+  add(pg,h("p",{class:"muted"},list.length+" saved"),h("div",{class:"grid",style:{marginTop:"12px"}},list.map(p=>{const b=bizOf(p.bizId),inRange=feedAll().some(x=>x.p.id===p.id);
+    const t=thumb(p,b?b.name:"");t.style.cursor="pointer";t.onclick=()=>{if(inRange){Object.assign(S.prefs,{type:"all",tags:[],when:"any"});go("feed",{focus:p.id});}else openSavedDetail(p,b);};return t;})));}
+function openSavedDetail(p,b){const d=miles(S.prefs.start,b);sheet(b.name,h("div",{},h("p",{},p.caption),h("p",{class:"muted"},(b.address?b.address+" · ":"")+fmtMi(d)+" away, outside your current radius."),p.eventAt?h("p",{class:"muted"},"📅 "+fmtEvent(p.eventAt)):null,
+  h("a",{class:"btn",target:"_blank",rel:"noopener",href:"https://www.google.com/maps/dir/?api=1&destination="+b.lat+","+b.lng},"Directions"),h("div",{style:{height:"10px"}}),
+  h("button",{class:"btn ghost",onclick:()=>{delete S.saves[S.session.uid][p.id];if(CLOUD)cq(sb.from("saves").delete().match({post_id:p.id,user_id:S.session.uid}));save();closeSheet();render();}},"Remove from Saved")));}
+function demoTools(){if(CLOUD)return null;return h("div",{class:"card-box"},h("b",{},"Demo tools"),h("p",{class:"muted",style:{margin:"6px 0 10px"}},"Sample businesses are fictional placeholders. Hide them once real businesses have posted."),
+  h("div",{class:"row",style:{flexWrap:"wrap"}},h("button",{class:"btn small ghost",onclick:()=>{S.prefs.hideSamples=!S.prefs.hideSamples;save();render();toast(S.prefs.hideSamples?"Sample businesses hidden":"Sample businesses shown");}},S.prefs.hideSamples?"Show sample businesses":"Hide sample businesses"),
+    h("button",{class:"btn small ghost",onclick:()=>sheet("Reset everything?",h("div",{},h("p",{class:"muted"},"This deletes every account, video, like and comment on this device and restores the sample data."),h("button",{class:"btn",onclick:resetAll},"Yes, reset"),h("div",{style:{height:"10px"}}),h("button",{class:"btn ghost",onclick:closeSheet},"Cancel")))},"Reset all data")));}
+async function resetAll(){for(const p of S.posts)await store.del("blobs",p.id);urls.forEach(u=>URL.revokeObjectURL(u));urls.clear();seen.clear();await seed();await store.put("kv","state",S);go("auth");toast("Reset to sample data");}
+async function signOut(){if(CLOUD){try{await sb.auth.signOut();}catch(_){}}S.session={uid:null,guest:false};save();go("auth");}
+function viewProfile(main){const pg=h("div",{class:"page"}),u=me();add(main,pg);
+  add(pg,h("h2",{},u?u.name:"Guest"),h("p",{class:"muted"},u?u.email+" · explorer account":"Browsing without an account"),
+    h("div",{class:"card-box"},h("b",{},"Your radius"),h("p",{class:"muted",style:{margin:"6px 0 10px"}},MODES[S.prefs.mode].icon+" "+S.prefs.mins+" min by "+MODES[S.prefs.mode].label.toLowerCase()+" from "+S.prefs.start.name+" (about "+fmtMi(radiusMi())+")"),h("button",{class:"btn small",onclick:openSetup},"Change")),
+    u?h("div",{class:"card-box"},h("b",{},"Your activity"),h("div",{class:"stat4",style:{gridTemplateColumns:"repeat(3,1fr)"}},
+      h("div",{},h("b",{},S.posts.filter(p=>liked(p)).length),h("span",{},"Likes")),h("div",{},h("b",{},Object.keys(S.saves[u.id]||{}).length),h("span",{},"Saved")),h("div",{},h("b",{},S.comments.filter(c=>c.userId===u.id).length),h("span",{},"Reviews")))):null,
+    blockedBox(),demoTools(),h("div",{style:{height:"14px"}}),h("button",{class:"btn ghost",onclick:signOut},u?"Sign out":"Sign in or create an account"),
+    u?h("button",{class:"btn ghost",style:{marginTop:"10px",color:"#b42318"},onclick:confirmDelete},"Delete account"):null,
+    h("p",{class:"muted",style:{marginTop:"14px",fontSize:"12px"}},CLOUD?"City Scroll":"City Scroll prototype. Everything is stored on this device."));}
+
+/* ---------- business: dashboard ---------- */
+function viewBizHome(main){const pg=h("div",{class:"page"}),b=myBiz();add(main,pg);const posts=S.posts.filter(p=>p.bizId===b.id).sort((a,c)=>c.created-a.created);
+  const sum=f=>posts.reduce((s,p)=>s+f(p),0);
+  add(pg,h("h2",{},b.name),h("p",{class:"muted"},"How your videos are doing"),
+    h("div",{class:"stat4"},h("div",{},h("b",{},sum(p=>p.views||0)),h("span",{},"Views")),h("div",{},h("b",{},sum(likeCount)),h("span",{},"Likes")),h("div",{},h("b",{},sum(saveCount)),h("span",{},"Saves")),h("div",{},h("b",{},sum(p=>p.go||0)),h("span",{},"Go taps"))),
+    h("p",{class:"muted",style:{marginTop:"8px",fontSize:"12px"}},"A Go tap means someone opened directions to you."),
+    h("div",{style:{height:"8px"}}),h("button",{class:"btn",onclick:()=>go("bizNew")},"Post a new video"),h("h3",{style:{marginTop:"22px"}},"Your videos ("+posts.length+")"));
+  if(!posts.length)add(pg,h("p",{class:"muted"},"Nothing posted yet. Your first video takes about two minutes."));
+  posts.forEach(p=>{const r=rating(p);add(pg,h("div",{class:"prow"},thumb(p),h("div",{style:{flex:1,minWidth:0}},
+    h("div",{style:{fontWeight:600,fontSize:"15px"}},p.caption||"(no caption)"),
+    h("div",{class:"muted",style:{fontSize:"13px",margin:"4px 0"}},(p.type==="event"?"Event":"Food")+(p.eventAt?" · "+fmtEvent(p.eventAt):"")+" · "+p.tags.join(", ")),
+    h("div",{class:"muted",style:{fontSize:"13px"}},(p.views||0)+" views · "+likeCount(p)+" likes · "+saveCount(p)+" saves · "+(p.go||0)+" Go"+(r?" · ★ "+r.avg.toFixed(1):"")),
+    h("div",{class:"row",style:{marginTop:"8px",flexWrap:"wrap"}},h("button",{class:"btn small ghost",onclick:()=>openComments(p,render)},"Reviews ("+cmts(p).length+")"),h("button",{class:"btn small ghost",onclick:()=>editPost(p)},"Edit"),
+      h("button",{class:"btn small ghost",onclick:()=>sheet("Delete this video?",h("div",{},h("p",{class:"muted"},"It will disappear from every feed. This can't be undone."),h("button",{class:"btn",onclick:async()=>{if(CLOUD){if(!await cq(sb.from("posts").delete().match({id:p.id}),"Couldn't delete. Try again."))return;if(p.videoPath)sb.storage.from("videos").remove([p.videoPath]).then(()=>{});}S.posts=S.posts.filter(x=>x.id!==p.id);S.comments=S.comments.filter(c=>c.postId!==p.id);delete S.likes[p.id];await store.del("blobs",p.id);save();render();toast("Video deleted");}},"Delete"),h("div",{style:{height:"10px"}}),h("button",{class:"btn ghost",onclick:closeSheet},"Keep it")))},"Delete")))));});}
+function tagPicker(state){const box=h("div",{class:"chips"});const draw=()=>{box.innerHTML="";TAGS[state.type].forEach(t=>box.append(h("button",{class:"chip"+(state.tags.includes(t)?" on":""),onclick:()=>{state.tags=state.tags.includes(t)?state.tags.filter(x=>x!==t):[...state.tags,t];draw();}},t)));};draw();box.redraw=draw;return box;}
+function toLocalInput(iso){const d=new Date(iso),p=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+"T"+p(d.getHours())+":"+p(d.getMinutes());}
+function editPost(p){const st={type:p.type,tags:[...p.tags]},cap=h("textarea",{rows:2,maxLength:140,value:p.caption}),when=h("input",{type:"datetime-local",value:p.eventAt?toLocalInput(p.eventAt):""}),tp=tagPicker(st);
+  sheet("Edit video",h("div",{},h("label",{},"Caption"),cap,h("label",{},"Tags"),tp,p.type==="event"?[h("label",{},"Event date and time"),when]:null,h("div",{style:{height:"16px"}}),
+    h("button",{class:"btn",onclick:()=>{p.caption=cap.value.trim();p.tags=st.tags;if(p.type==="event")p.eventAt=when.value?new Date(when.value).toISOString():null;if(CLOUD)cq(sb.from("posts").update({caption:p.caption,tags:p.tags,event_at:p.eventAt}).match({id:p.id}));save();render();toast("Saved");}},"Save changes")));}
+
+/* ---------- business: new video + light editor ---------- */
+function viewBizNew(main){const pg=h("div",{class:"page"}),b=myBiz();add(main,pg);
+  const st={file:null,url:null,dur:0,start:0,end:0,filter:"none",text:"",pos:"bottom",muted:false,type:b.cat==="event"?"event":"food",tags:[]};
+  const pick=h("input",{type:"file",accept:"video/*",style:{display:"none"},onchange:e=>{const f=e.target.files[0];if(!f)return;if(!f.type.startsWith("video/"))return toast("Choose a video file");const lim=CLOUD?50:300;if(f.size>lim*1024*1024)return toast("That file is over "+lim+" MB. Pick a shorter clip.");st.file=f;st.url=URL.createObjectURL(f);draw();}});
+  const draw=()=>{pg.innerHTML="";add(pg,h("h2",{},"New video"),pick);
+    if(!st.file){add(pg,h("p",{class:"muted"},"Vertical clips of 10 to 30 seconds work best. Show the food, the room or the stage."),h("div",{class:"card-box",style:{textAlign:"center",padding:"34px 16px"}},h("div",{style:{fontSize:"44px"}},"🎬"),h("p",{class:"muted"},"Choose a video from this device"),h("button",{class:"btn",onclick:()=>pick.click()},"Choose video")));return;}
+    const v=h("video",{src:st.url,muted:true,loop:false,playsInline:true,autoplay:true,style:{filter:FILTERS[st.filter]}});
+    const ov=h("div",{class:"overlay-text "+st.pos},st.text);
+    const sLab=h("span",{class:"muted"}),sIn=h("input",{type:"range",min:0,max:1,step:0.1,value:0}),eIn=h("input",{type:"range",min:0,max:1,step:0.1,value:1});
+    const lab=()=>{sLab.textContent="Start "+st.start.toFixed(1)+"s · End "+st.end.toFixed(1)+"s · "+(st.end-st.start).toFixed(1)+"s long";};
+    v.addEventListener("loadedmetadata",()=>{st.dur=isFinite(v.duration)?v.duration:0;if(!st.end||st.end>st.dur)st.end=st.dur;sIn.max=eIn.max=st.dur.toFixed(1);sIn.value=st.start;eIn.value=st.end;lab();v.currentTime=st.start;});
+    v.addEventListener("timeupdate",()=>{if(st.end&&v.currentTime>=st.end){v.currentTime=st.start;v.play().catch(()=>{});}});
+    v.addEventListener("ended",()=>{v.currentTime=st.start;v.play().catch(()=>{});});
+    sIn.oninput=()=>{st.start=Math.min(+sIn.value,Math.max(0,st.end-1));sIn.value=st.start;v.currentTime=st.start;lab();};
+    eIn.oninput=()=>{st.end=Math.max(+eIn.value,st.start+1);eIn.value=st.end;v.currentTime=Math.max(st.start,st.end-1.5);lab();};
+    const fRow=h("div",{class:"chips"},Object.keys(FILTERS).map(k=>h("button",{class:"chip"+(st.filter===k?" on":""),onclick:e=>{st.filter=k;v.style.filter=FILTERS[k];[...fRow.children].forEach(c=>c.classList.remove("on"));e.target.classList.add("on");}},{none:"Original",warm:"Warm",cool:"Cool",bw:"B&W",vivid:"Vivid",fade:"Fade"}[k])));
+    const tIn=h("input",{placeholder:"Text on the video (optional)",maxLength:60,value:st.text,oninput:e=>{st.text=e.target.value;ov.textContent=st.text;}});
+    const pRow=h("div",{class:"seg"},["top","middle","bottom"].map(k=>h("button",{class:st.pos===k?"on":"",onclick:e=>{st.pos=k;ov.className="overlay-text "+k;[...pRow.children].forEach(c=>c.classList.remove("on"));e.target.classList.add("on");}},k[0].toUpperCase()+k.slice(1))));
+    const mute=h("button",{class:"chip"+(st.muted?" on":""),onclick:()=>{st.muted=!st.muted;mute.classList.toggle("on",st.muted);mute.textContent=st.muted?"🔇 Sound removed":"🔊 Keep original sound";}},st.muted?"🔇 Sound removed":"🔊 Keep original sound");
+    const tp=tagPicker(st),cap=h("textarea",{rows:2,maxLength:140,placeholder:"One line about what they're seeing"}),when=h("input",{type:"datetime-local"}),whenBox=h("div",{style:{display:st.type==="event"?"block":"none"}},h("label",{},"Event date and time"),when);
+    const tSeg=h("div",{class:"seg"},[["food","Food & drink"],["event","Event"]].map(([k,l])=>h("button",{class:st.type===k?"on":"",onclick:e=>{st.type=k;st.tags=[];tp.redraw();whenBox.style.display=k==="event"?"block":"none";[...tSeg.children].forEach(c=>c.classList.remove("on"));e.target.classList.add("on");}},l)));
+    const post=h("button",{class:"btn",onclick:async()=>{if(!cap.value.trim())return toast("Add a caption");if(!st.tags.length)return toast("Pick at least one tag");if(st.type==="event"&&!when.value)return toast("Add the event date and time");
+      post.disabled=true;post.textContent="Posting…";let poster=null;
+      try{const c=document.createElement("canvas");c.width=270;c.height=420;const g=c.getContext("2d"),vw=v.videoWidth,vh=v.videoHeight,s=Math.max(270/vw,420/vh);g.filter=FILTERS[st.filter];g.drawImage(v,(270-vw*s)/2,(420-vh*s)/2,vw*s,vh*s);poster=c.toDataURL("image/jpeg",0.7);}catch(_){}
+      const id=newId();let videoPath=null,videoUrl=null;const fail=m=>{post.disabled=false;post.textContent="Post video";if(m)toast(m);};
+      if(CLOUD){post.textContent="Uploading…";const ext=((st.file.name||"").split(".").pop()||"mp4").toLowerCase().replace(/[^a-z0-9]/g,"")||"mp4";videoPath=S.session.uid+"/"+id+"."+ext;
+        const up=await sb.storage.from("videos").upload(videoPath,st.file,{contentType:st.file.type||"video/mp4",upsert:false});
+        if(up.error){console.warn(up.error);return fail("Upload failed: "+(up.error.message||"try a smaller file"));}
+        videoUrl=pubUrl(videoPath);}
+      else await store.put("blobs",id,st.file);
+      const np={id,videoPath,videoUrl,bizId:b.id,type:st.type,tags:st.tags,caption:cap.value.trim(),sample:null,poster,eventAt:st.type==="event"?new Date(when.value).toISOString():null,
+        edit:{start:st.start,end:st.dur&&st.end<st.dur-0.05?st.end:0,filter:st.filter,text:st.text.trim(),pos:st.pos,muted:st.muted},created:Date.now(),views:0,go:0};
+      if(CLOUD&&!await cq(sb.from("posts").insert({id,biz_id:b.id,type:np.type,tags:np.tags,caption:np.caption,video_path:videoPath,poster:np.poster,event_at:np.eventAt,edit:np.edit}),"Couldn't post. Try again.")){if(videoPath)sb.storage.from("videos").remove([videoPath]).then(()=>{});return fail();}
+      S.posts.push(np);save();toast("Posted. It's live in the feed.");go("bizHome");}},"Post video");
+    add(pg,h("div",{class:"editor"},v,ov),h("div",{class:"row",style:{justifyContent:"space-between",marginTop:"8px"}},sLab,h("button",{class:"btn small ghost",onclick:()=>pick.click()},"Change video")),
+      h("label",{},"Trim start"),sIn,h("label",{},"Trim end"),eIn,h("label",{},"Look"),fRow,h("label",{},"Text overlay"),tIn,h("div",{style:{height:"8px"}}),pRow,h("label",{},"Sound"),mute,
+      h("label",{},"What is it?"),tSeg,h("label",{},"Tags (how people filter)"),tp,whenBox,h("label",{},"Caption"),cap,h("div",{style:{height:"16px"}}),post);};
+  draw();}
+
+/* ---------- business: profile ---------- */
+function viewBizProfile(main){const pg=h("div",{class:"page"}),u=me();let b=myBiz();add(main,pg);
+  const d=b?{...b}:{name:"",cat:"food",about:"",address:"",hours:"",link:"",lat:null,lng:null};
+  const name=h("input",{value:d.name,placeholder:"Business name",maxLength:60}),about=h("textarea",{rows:2,maxLength:160,placeholder:"What you're known for"}),addr=h("input",{value:d.address,placeholder:"Street address, city"}),hours=h("input",{value:d.hours,placeholder:"e.g. Tue–Sun 11am–9pm"}),link=h("input",{value:d.link,placeholder:"Website or menu link (optional)"});about.value=d.about;
+  const loc=h("p",{class:"muted"});const showLoc=()=>{loc.textContent=d.lat!=null?"Pin set: "+d.lat.toFixed(4)+", "+d.lng.toFixed(4)+" ("+fmtMi(miles(PLACES[0],d))+" from downtown Bozeman)":"No pin yet. Explorers only see you once a pin is set.";};showLoc();
+  const cat=h("div",{class:"seg"},[["food","Food & drink"],["event","Events"],["both","Both"]].map(([k,l])=>h("button",{class:d.cat===k?"on":"",onclick:e=>{d.cat=k;[...cat.children].forEach(c=>c.classList.remove("on"));e.target.classList.add("on");}},l)));
+  const gps=()=>{if(!navigator.geolocation)return toast("Location isn't available here");toast("Finding you…");navigator.geolocation.getCurrentPosition(p=>{d.lat=p.coords.latitude;d.lng=p.coords.longitude;showLoc();toast("Pin set to where you are");},()=>toast("Couldn't get your location"),{timeout:8000});};
+  const find=async()=>{const q=addr.value.trim();if(!q)return toast("Type the address first");toast("Looking up address…");
+    try{const r=await fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&q="+encodeURIComponent(q));const j=await r.json();if(!j.length)return toast("Couldn't find that address. Try adding the city.");d.lat=+j[0].lat;d.lng=+j[0].lon;showLoc();toast("Pin set from address");}
+    catch(_){toast("Address lookup needs internet. Use another option.");}};
+  const area=h("select",{onchange:e=>{const p=PLACES[+e.target.value];if(p){d.lat=p.lat+(Math.random()-.5)*.004;d.lng=p.lng+(Math.random()-.5)*.004;showLoc();}}},h("option",{value:""},"Or pick the nearest area…"),PLACES.map((p,i)=>h("option",{value:i},p.name)));
+  add(pg,h("h2",{},b?"Your business":"Set up your business"),h("p",{class:"muted"},b?u.email+" · business account":"Two minutes. Then post your first video."),
+    h("label",{},"Business name"),name,h("label",{},"You post about"),cat,h("label",{},"About"),about,h("label",{},"Address"),addr,
+    h("label",{},"Map pin (sets who sees you)"),h("div",{class:"row",style:{flexWrap:"wrap"}},h("button",{class:"btn small ghost",onclick:find},"Find this address"),h("button",{class:"btn small ghost",onclick:gps},"📍 I'm here now")),h("div",{style:{height:"8px"}}),area,loc,
+    h("label",{},"Hours"),hours,h("label",{},"Link"),link,h("div",{style:{height:"16px"}}),
+    h("button",{class:"btn",onclick:async()=>{if(!name.value.trim())return toast("Add your business name");if(d.lat==null)return toast("Set your map pin");
+      Object.assign(d,{name:name.value.trim(),about:about.value.trim(),address:addr.value.trim(),hours:hours.value.trim(),link:link.value.trim()});
+      const isNew=!b;if(b)Object.assign(b,d);else b={id:CLOUD?newId():"b_"+uid(),owner:u.id,sample:false,created:Date.now(),...d};
+      if(CLOUD&&!await cq(sb.from("businesses").upsert({id:b.id,owner:u.id,name:b.name,cat:b.cat,about:b.about,address:b.address,hours:b.hours,link:b.link,lat:b.lat,lng:b.lng}),"Couldn't save your business. Try again.")){if(isNew)b=null;return;}
+      if(isNew)S.biz.push(b);save();toast("Saved");go(S.posts.some(p=>p.bizId===b.id)?"bizHome":"bizNew");}},b?"Save":"Save and continue"),
+    b?h("div",{class:"card-box"},h("b",{},"Subscription"),h("p",{class:"muted",style:{margin:"6px 0 0"}},"Founding pilot: free for 60 days, then $49 a month. Cancel any time. Billing is not connected yet."),
+      h("p",{class:"muted",style:{margin:"6px 0 0"}},"Member since "+new Date(b.created).toLocaleDateString())):null,
+    blockedBox(),b?demoTools():null,h("div",{style:{height:"14px"}}),h("button",{class:"btn ghost",onclick:signOut},"Sign out"),
+    h("button",{class:"btn ghost",style:{marginTop:"10px",color:"#b42318"},onclick:confirmDelete},"Delete account"));}
+
+/* ---------- boot ---------- */
+(async function(){await store.init();
+  if(CONFIGURED&&!CLOUD){app.append(h("div",{class:"empty"},h("h2",{},"You're offline"),h("p",{class:"muted"},"City Scroll needs an internet connection. Reconnect and reload.")));return;}
+  if(CLOUD){try{await cloudLoad();}catch(e){console.warn(e);app.append(h("div",{class:"empty"},h("h2",{},"Can't reach the server"),h("p",{class:"muted"},"Check your connection and the two Supabase settings at the top of this file, then reload.")));return;}}
+  else{S=await store.get("kv","state");if(!S||S.v!==1||S.cloud){await seed();await store.put("kv","state",S);}}
+  const u=me();R={view:u?(u.role==="business"?"bizHome":"feed"):(S.session.guest?"feed":"auth")};render();})();
+</script>
+</body>
+</html>
